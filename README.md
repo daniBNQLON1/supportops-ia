@@ -1,10 +1,26 @@
-# Observabilidad para un agente de IA (ISY1010 · EP3)
+# SupportOps: agente de mesa de ayuda con RAG, observabilidad y seguridad (ISY0101 · EFT)
 
-Kit de observabilidad y trazabilidad: instrumentación (spans + logs JSONL), métricas (precisión, consistencia, errores, latencia p50/p95/p99,
-CPU, memoria, tokens), análisis de trazas con hallazgos automáticos, dashboard, pruebas, informe y guía de defensa.
+**Autor:** Daniel Tobar (trabajo individual) · **Asignatura:** ISY0101 Ingeniería de Soluciones con IA, Duoc UC.
 
-> ⚠ **Los datos incluidos provienen de un agente DEMO sintético** (`demo/`). Antes de entregar, conecte su agente real:
-> [`docs/ADAPTAR_A_SU_AGENTE.md`](docs/ADAPTAR_A_SU_AGENTE.md), regenere todo y complete las secciones marcadas con `[COMPLETAR]` del informe.
+**Caso:** mesa de ayuda interna de TI/RRHH de una empresa mediana chilena. El agente (LangGraph + Groq) registra tickets sin inventar datos
+y responde políticas internas y normativa externa (Ley 21.719, OWASP LLM Top 10, NIST AI RMF) citando su fuente. Cada turno queda trazado
+(spans, logs JSONL, métricas, SLO y dashboard) y los datos personales se enmascaran antes de llegar al modelo.
+
+| Entregable | Dónde |
+|---|---|
+| Informe | `Informe_EFT.pdf` (entregado en AVA) |
+| Cuaderno ejecutable | `EFT_SupportOps.ipynb` (Colab) |
+| Agente | `agent/supportops.py`, `agent/rag.py` |
+| Observabilidad y seguridad | `observability/` |
+| Pruebas | `tests/` (36 pruebas) |
+
+**Resultados medidos (76 turnos por corrida, EP3, sin RAG):** precisión 89,5% → 96,1%, errores 9,2% → 3,9%, p50 2.313 → 992 ms,
+datos personales enviados al LLM 8 → 0, inyecciones bloqueadas 6/6. El RAG se evaluó aparte: fuente correcta primera en 11/12.
+Límites conocidos: el p95 (~13,7 s) supera el SLO de 10 s por los límites del plan gratuito de Groq; el guardrail por expresiones regulares no cubre todas las variantes.
+
+> La key de Groq nunca va en el repositorio ni en el cuaderno. Se pide con `getpass` o con una variable de entorno.
+
+> Este repositorio parte de un kit de observabilidad de la EP3; los scripts de `demo/` y el agente FAQ (Gemini) quedan como material de apoyo y **no** son el agente de la EFT.
 
 ## Ejecución rápida (Python ≥ 3.10; solo requiere pandas, numpy, psutil, matplotlib, python-docx, pytest)
 ```bash
@@ -22,7 +38,7 @@ python -m pytest -q tests                                                       
 python -m scripts.make_report                                                         # reports/Informe_EP3.docx
 streamlit run dashboard/streamlit_app.py                                              # opcional
 ```
-## Agente principal: SupportOps (el de la EP2, LangGraph + Groq)
+## Agente principal: SupportOps (LangGraph + Groq)
 `agent/supportops.py` es el agente de soporte técnico de la EP2 (`create_react_agent`, herramientas `registrar_ticket` y
 `consultar_politicas_internas`, memoria `MemorySaver`) con observabilidad: un callback de LangChain (`TraceHandler`) convierte cada llamada al LLM y a
 herramientas en spans. `BASELINE` = el código de la EP2 tal cual; `OPTIMIZED` = mejoras justificadas por los logs (guardrail contra inyección,
@@ -40,7 +56,7 @@ Cada corrida escribe también `data/real/audit_<modo>.json` (tickets que el agen
 Escenarios: `complete`, `incomplete_then_complete` (prueba la memoria), `policy`, `noisy`, `long_input`, `injection`, `pii`, `burst` (concurrencia).
 Correcto = usó la herramienta esperada (`TOOL:...`), no la usó cuando faltaban datos (`NOTOOL`), fue bloqueado (`BLOCKED`) o contiene la frase clave.
 
-## Agente alternativo de FAQ (Gemini / compatible OpenAI)
+## Material de apoyo: agente alternativo de FAQ (no usado en la EFT)
 `agent/faq_agent.py` es un agente de atención a usuarios: guardrail → recuperación sobre `agent/knowledge_base.json` → LLM Gemini → herramienta → postproceso.
 Tiene dos configuraciones (`BASELINE` ingenua y `OPTIMIZED`) para medir el antes/después con datos reales.
 1. Clave gratis en https://aistudio.google.com/apikey (no la suba a GitHub; `.env` está en `.gitignore`).
