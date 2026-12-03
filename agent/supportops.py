@@ -46,10 +46,11 @@ class SupportConfig:
     mask_pii: bool
     safe_storage: bool
     max_input_chars: int        # 0 = sin límite
+    rag: bool = False           # True = política consultada con RAG (BM25 sobre base interna + externa)
 
 
 BASELINE = SupportConfig(0.0, None, None, 64, False, False, False, 0)
-OPTIMIZED = SupportConfig(0.0, 4, 30, 3, True, True, True, 1500)
+OPTIMIZED = SupportConfig(0.0, 4, 30, 3, True, True, True, 1500, rag=True)
 
 
 # ------------------------------------------------------------------ validación de datos
@@ -76,10 +77,13 @@ def missing_fields(usuario: str, departamento: str, descripcion: str, prioridad:
 
 
 # ------------------------------------------------------------------ herramientas
-def make_tools(path: str | Path, safe: bool, mask: bool):
+def make_tools(path: str | Path, safe: bool, mask: bool, rag: bool = False, kb_dir: str | Path = "data/kb"):
     from langchain_core.tools import tool
     path = Path(path)
     lock = threading.Lock()
+    if rag:
+        from agent.rag import Retriever
+        retriever = Retriever(kb_dir)
 
     @tool
     def registrar_ticket(usuario: str, departamento: str, descripcion: str, prioridad: str) -> str:
@@ -122,6 +126,8 @@ def make_tools(path: str | Path, safe: bool, mask: bool):
     @tool
     def consultar_politicas_internas(consulta: str) -> str:
         """Consulta normativas de TI/RRHH sobre VPN, hardware o contraseñas."""
+        if rag:                                          # RAG: pasajes internos + externos con su fuente
+            return retriever.answer_context(consulta)
         politicas = {"vpn": "Políticas VPN: Requiere MFA. Prioridad Alta.",
                      "hardware": "Políticas Hardware: Requiere aprobación. Prioridad Media."}
         for clave, pol in politicas.items():
@@ -188,6 +194,9 @@ class TraceHandler(BaseCallbackHandler):
             self._end(run_id, "error", "ToolRejected")
             return
         st = self._starts.get(run_id)
+        m = re.search(r"Ticket creado con ID (\S+)", out)
+        if m:                                            # permite a la capa web vincular el ticket a su dueño (del lado del servidor)
+            self.t.__dict__.setdefault("created_tickets", []).append(m.group(1))
         if st:
             self.t.tools_called.append(st[2].get("tool", "tool"))
             self.t.tool_args.append(st[2].get("_args", ""))
@@ -225,7 +234,7 @@ class SupportOpsAgent:
         if cfg.timeout_s:
             kw["timeout"] = cfg.timeout_s
         llm = ChatGroq(**kw)                        # usa la variable GROQ_API_KEY
-        tools = make_tools(self.tickets_path, cfg.safe_storage, cfg.mask_pii)
+        tools = make_tools(self.tickets_path, cfg.safe_storage, cfg.mask_pii, cfg.rag)
         self.agent = create_react_agent(llm, tools, prompt=INSTRUCCIONES, checkpointer=MemorySaver())
 
     def run(self, t, query: str, thread_id: str) -> str:

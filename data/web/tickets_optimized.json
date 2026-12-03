@@ -1,0 +1,18 @@
+[
+    {
+        "ticket_id": "TCK-20261127015021-3ecc",
+        "usuario": "Daniel",
+        "departamento": "Seguridad",
+        "descripcion": "se me cayo el porton",
+        "prioridad": "Alta",
+        "estado": "Abierto"
+    },
+    {
+        "ticket_id": "TCK-20261127020016-e5ba",
+        "usuario": "pepito",
+        "departamento": "seguridad",
+        "descripcion": "se cayo el sistema de seguridad",
+        "prioridad": "Alta",
+        "estado": "Abierto"
+    }
+]

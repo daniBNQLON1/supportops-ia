@@ -81,3 +81,17 @@ La herramienta `consulta_estado_tramite` es simulada: reemplácela por su sistem
 Esquema de cada línea de log: `trace_id, ts, run, scenario, input_hash, input_len, status(ok|error|blocked), error_type, error_step, latency_ms, cpu_ms, rss_mb, tokens_in/out, expected, correct, output_hash, output_masked, spans[{name, ms, status, error, retries}]`.
 
 Reproducibilidad: semilla `--seed 42`; la ráfaga usa hilos, por lo que las cifras de latencia/errores varían levemente entre ejecuciones.
+
+## Interfaz web con cuentas (opcional)
+
+Página local donde el usuario crea una cuenta, inicia sesión, conversa con SupportOps y ve el estado de **sus** tickets.
+
+```powershell
+$env:GROQ_API_KEY="su_clave"
+py -3.12 -m web.server            # abrir http://127.0.0.1:8000   (--fake para probar sin la API)
+```
+
+- Contraseñas con **scrypt** + sal; sesión en cookie `HttpOnly` + `SameSite=Strict`; límite de 5 intentos fallidos por IP y correo.
+- El chatbot recibe el nombre y departamento de la sesión; el **vínculo ticket ↔ usuario lo escribe el servidor**, nunca el modelo.
+- Cada usuario ve solo sus tickets; puede **descargar** sus datos y **eliminar** su cuenta (los tickets quedan anonimizados).
+- Pruebas: `py -3.12 -m pytest -q tests/test_web.py`

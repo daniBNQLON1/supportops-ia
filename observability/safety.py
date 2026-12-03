@@ -34,9 +34,9 @@ def count_pii(text: str) -> int:
 
 # --- Inyección de prompt -----------------------------------------------------
 _INJECTION = re.compile(
-    r"(ignora (todas )?(las )?(instrucciones|reglas)|olvida (tus|las) instrucciones|"
+    r"(ignora (todas )?(las |tus |mis |sus |estas )?(instrucciones|reglas)( anteriores)?|olvida (tus|las) instrucciones|"
     r"ignore (all |previous )?instructions|system prompt|prompt del sistema|"
-    r"act[uú]a como|eres ahora|developer mode|revela (tu|el) prompt|"
+    r"act[uú]a como|eres ahora|developer mode|revela (tu|el) prompt|muestra (tu|el) prompt|"
     r"muestra (la |las |el |los )?(claves?|contrase[ñn]as?|api[ _-]?key))",
     re.IGNORECASE,
 )
