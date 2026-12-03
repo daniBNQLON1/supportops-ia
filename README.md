@@ -95,3 +95,13 @@ py -3.12 -m web.server            # abrir http://127.0.0.1:8000   (--fake para p
 - El chatbot recibe el nombre y departamento de la sesión; el **vínculo ticket ↔ usuario lo escribe el servidor**, nunca el modelo.
 - Cada usuario ve solo sus tickets; puede **descargar** sus datos y **eliminar** su cuenta (los tickets quedan anonimizados).
 - Pruebas: `py -3.12 -m pytest -q tests/test_web.py`
+
+## EFT: RAG (políticas internas + normativa externa)
+`agent/rag.py` agrega recuperación BM25 sobre `data/kb/` (`internal/` = políticas de la mesa de ayuda, `externo/` = resúmenes de Ley 21.719,
+OWASP LLM Top 10 y NIST AI RMF, con su URL). Cada pasaje devuelve su fuente (`[interna: vpn.md]`) para trazabilidad. Se activa con la
+configuración `OPTIMIZED_RAG` (= `OPTIMIZED` + RAG). Las métricas de `data/real/` se midieron **sin** RAG (BASELINE y OPTIMIZED).
+```powershell
+python -m scripts.run_supportops --mode optimized_rag --out data/real/optimized_rag.jsonl --quick   # requiere GROQ_API_KEY
+py -3.12 -m web.server        # la web usa optimized_rag por defecto
+```
+Evaluación offline del recuperador (`data/kb/eval_rag.json`, 12 preguntas): fuente correcta primera en 11/12. Cuaderno: `EFT_SupportOps.ipynb`.

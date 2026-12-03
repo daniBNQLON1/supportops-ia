@@ -5,6 +5,7 @@ PowerShell:
     $env:GROQ_API_KEY="su_clave"
     python -m scripts.run_supportops --mode baseline  --out data/real/baseline.jsonl  --quick
     python -m scripts.run_supportops --mode optimized --out data/real/optimized.jsonl --quick
+    python -m scripts.run_supportops --mode optimized_rag --out data/real/optimized_rag.jsonl --quick   # EFT: con RAG
 """
 from __future__ import annotations
 
@@ -17,7 +18,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from agent.supportops import BASELINE, OPTIMIZED, PLACEHOLDERS, PRIORIDADES, SupportOpsAgent
+from agent.supportops import BASELINE, OPTIMIZED, OPTIMIZED_RAG, PLACEHOLDERS, PRIORIDADES, SupportOpsAgent
 from agent.supportops_dataset import build
 from observability.safety import count_pii
 from observability.tracer import Tracer
@@ -25,7 +26,7 @@ from observability.tracer import Tracer
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", choices=["baseline", "optimized"], required=True)
+    ap.add_argument("--mode", choices=["baseline", "optimized", "optimized_rag"], required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--workers", type=int, default=4, help="hilos del escenario 'burst'")
@@ -40,7 +41,7 @@ def main() -> None:
     tickets.unlink(missing_ok=True)
     tracer = Tracer(out, run_label=a.mode)
     tracer.reset()
-    agent = SupportOpsAgent(BASELINE if a.mode == "baseline" else OPTIMIZED, tickets)
+    agent = SupportOpsAgent({"baseline": BASELINE, "optimized": OPTIMIZED, "optimized_rag": OPTIMIZED_RAG}[a.mode], tickets)
     convs = build(a.seed, a.quick)
     seq = [c for c in convs if c[0] != "burst"]
     burst = [c for c in convs if c[0] == "burst"]

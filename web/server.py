@@ -26,7 +26,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from agent.supportops import BASELINE, OPTIMIZED, SupportOpsAgent
+from agent.supportops import BASELINE, OPTIMIZED, OPTIMIZED_RAG, SupportOpsAgent
 from observability.tracer import Tracer
 from web.auth import OwnerStore, RateLimiter, Sessions, UserStore
 
@@ -312,13 +312,13 @@ def build_state(mode="optimized", fake=False, data_dir="data/web", port=8000) ->
     STATE["limiter"] = RateLimiter()
     STATE["origins"] = {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}
     STATE["tracer"] = Tracer(STATE["log"], run_label=f"web-{mode}")
-    STATE["agent"] = SupportOpsAgent(BASELINE if mode == "baseline" else OPTIMIZED, STATE["tickets"],
+    STATE["agent"] = SupportOpsAgent({"baseline": BASELINE, "optimized": OPTIMIZED, "optimized_rag": OPTIMIZED_RAG}[mode], STATE["tickets"],
                                      agent=FakeAgent(STATE["tickets"]) if fake else None)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", choices=["baseline", "optimized"], default="optimized")
+    ap.add_argument("--mode", choices=["baseline", "optimized", "optimized_rag"], default="optimized_rag")
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--fake", action="store_true", help="no llama al modelo (solo para probar la interfaz)")
     a = ap.parse_args()

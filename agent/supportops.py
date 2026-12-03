@@ -17,7 +17,7 @@ import tempfile
 import threading
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 
@@ -50,7 +50,8 @@ class SupportConfig:
 
 
 BASELINE = SupportConfig(0.0, None, None, 64, False, False, False, 0)
-OPTIMIZED = SupportConfig(0.0, 4, 30, 3, True, True, True, 1500, rag=True)
+OPTIMIZED = SupportConfig(0.0, 4, 30, 3, True, True, True, 1500)      # configuración medida en la EP3 (sin RAG)
+OPTIMIZED_RAG = replace(OPTIMIZED, rag=True)                          # EFT: la misma + RAG (BM25 sobre políticas internas y normativa externa)
 
 
 # ------------------------------------------------------------------ validación de datos
